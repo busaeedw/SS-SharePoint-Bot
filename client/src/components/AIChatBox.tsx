@@ -19,30 +19,30 @@ type ChatMessage = {
 const KB: Array<{ q: RegExp; a: string }> = [
   {
     q: /track|tracking|shipment|delivery/i,
-    a: "To track a shipment, open **Logistics & Delivery** and use the tracking flow. If you have a tracking number, share it here and I’ll tell you what to look for in the portal (events, ETA, and delivery status).",
+    a: "لتتبع شحنة، افتح **اللوجستيات والتسليم** ثم استخدم خيار التتبع. إذا عندك رقم تتبع شاركه هنا وسأوضح لك أهم المؤشرات (الأحداث، الوقت المتوقع، وحالة التسليم).",
   },
   {
     q: /branch|location|nearest|map|hours/i,
-    a: "Looking for a branch? Use **Branches & Locations** to search by city/area and view hours. Tell me your city and what service you need (pickup, drop-off, inquiry) and I’ll guide you to the right option.",
+    a: "تبحث عن فرع؟ استخدم **الفروع والمواقع** للبحث حسب المدينة/الحي ومعرفة ساعات العمل. قلّي مدينتك ونوع الخدمة (استلام، تسليم، استفسار) وأرشدك للخيار الأنسب.",
   },
   {
     q: /policy|document|template|form/i,
-    a: "For policies and templates, go to **Documents & Policies**. If you tell me the topic (HR, procurement, security, operations), I’ll suggest the quickest path and keywords to search.",
+    a: "للسياسات والنماذج، توجه إلى **المستندات والسياسات**. إذا قلت لي الموضوع (موارد بشرية، مشتريات، أمن، عمليات) سأقترح أسرع مسار وكلمات البحث.",
   },
   {
     q: /access|permission|role|login|account/i,
-    a: "For access and permissions, use **Security & Access**. If you share what system or role you need, I’ll outline the usual request steps and what information to include.",
+    a: "للصلاحيات والوصول، استخدم **الأمن والصلاحيات**. إذا ذكرت النظام/الدور المطلوب، سأوضح لك خطوات الطلب وما المعلومات التي يفضل تضمينها.",
   },
   {
     q: /support|help|issue|ticket/i,
-    a: "For help, open **Help & Support** and choose the guided flow. Tell me what’s happening and I’ll recommend the best category and what details to attach.",
+    a: "للمساعدة، افتح **المساعدة والدعم** واختر المسار الموجه. اكتب مشكلتك وسأقترح التصنيف المناسب وما التفاصيل التي يفضل إرفاقها.",
   },
 ];
 
 function answerFor(text: string) {
   const hit = KB.find((k) => k.q.test(text));
   if (hit) return hit.a;
-  return "I can help you find the right service fast. Try asking about **tracking**, **branches**, **documents**, **access**, or **support**—or tell me what you’re trying to do in one sentence.";
+  return "أقدر أساعدك توصل للخدمة المناسبة بسرعة. جرّب تسأل عن **التتبع** أو **الفروع** أو **المستندات** أو **الصلاحيات** أو **الدعم** — أو اكتب هدفك بجملة واحدة.";
 }
 
 function uid() {
@@ -55,7 +55,7 @@ export default function AIChatBox() {
       id: uid(),
       role: "assistant",
       content:
-        "Hi—I'm your Shared Services assistant. What can I help you with today?",
+        "مرحباً — أنا مساعد الخدمات المشتركة. كيف أقدر أساعدك اليوم؟",
       ts: Date.now(),
     },
   ]);
@@ -121,10 +121,10 @@ export default function AIChatBox() {
           </div>
           <div className="leading-tight">
             <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
-              Assistant
+              المساعد
             </p>
             <p className="text-xs text-muted-foreground" data-testid="text-ai-chat-subtitle">
-              Prototype (local knowledge)
+              نموذج تجريبي (معرفة محلية)
             </p>
           </div>
         </div>
@@ -147,8 +147,8 @@ export default function AIChatBox() {
               setValue("");
             }}
             data-testid="button-chat-clear"
-          >
-            Clear
+>
+            مسح
           </Button>
         </div>
       </div>
@@ -239,7 +239,7 @@ export default function AIChatBox() {
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Ask about a service…"
+          placeholder="اسأل عن خدمة…"
           className="h-11"
           data-testid="input-chat"
         />
@@ -250,7 +250,7 @@ export default function AIChatBox() {
           data-testid="button-chat-send"
         >
           <Send className="h-4 w-4" />
-          Send
+          إرسال
         </Button>
       </form>
     </Card>

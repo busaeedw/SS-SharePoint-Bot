@@ -36,65 +36,65 @@ type Service = {
 const SERVICES: Service[] = [
   {
     id: "biz-portal",
-    title: "Business Portal",
-    description: "Unified access to shared services, requests, and company support flows.",
-    category: "Business",
+    title: "بوابة الأعمال",
+    description: "وصول موحد للخدمات المشتركة والطلبات ومسارات دعم الأعمال.",
+    category: "الأعمال",
     icon: Building2,
-    chips: ["Requests", "Approvals"],
+    chips: ["طلبات", "اعتمادات"],
   },
   {
     id: "logistics",
-    title: "Logistics & Delivery",
-    description: "Track shipments, manage pickups, and view delivery performance at a glance.",
-    category: "Operations",
+    title: "اللوجستيات والتسليم",
+    description: "تتبع الشحنات وإدارة طلبات الاستلام ومتابعة أداء التسليم بسرعة.",
+    category: "العمليات",
     icon: Truck,
-    chips: ["Tracking", "Pickup"],
+    chips: ["تتبع", "استلام"],
   },
   {
     id: "docs",
-    title: "Documents & Policies",
-    description: "Find official documents and policies with versioned references.",
-    category: "Knowledge",
+    title: "المستندات والسياسات",
+    description: "ابحث عن المستندات الرسمية والسياسات مع مراجع واضحة للإصدارات.",
+    category: "المعرفة",
     icon: FileText,
-    chips: ["Policy", "Templates"],
+    chips: ["سياسة", "نماذج"],
   },
   {
     id: "locations",
-    title: "Branches & Locations",
-    description: "Discover branches, service points, and navigation directions.",
-    category: "Operations",
+    title: "الفروع والمواقع",
+    description: "اكتشف الفروع ونقاط الخدمة واتجاهات الوصول بسهولة.",
+    category: "العمليات",
     icon: MapPin,
-    chips: ["Map", "Hours"],
+    chips: ["خريطة", "ساعات"],
   },
   {
     id: "security",
-    title: "Security & Access",
-    description: "Request access, report issues, and review security guidelines.",
-    category: "Governance",
+    title: "الأمن والصلاحيات",
+    description: "اطلب صلاحيات الوصول، بلّغ عن المشكلات، وراجع إرشادات الأمن.",
+    category: "الحوكمة",
     icon: ShieldCheck,
-    chips: ["Access", "Compliance"],
+    chips: ["صلاحيات", "التزام"],
   },
   {
     id: "support",
-    title: "Help & Support",
-    description: "Get help quickly with guided flows and direct contact options.",
-    category: "Support",
+    title: "المساعدة والدعم",
+    description: "احصل على الدعم بسرعة عبر مسارات موجهة وخيارات تواصل مباشرة.",
+    category: "الدعم",
     icon: LifeBuoy,
-    chips: ["FAQ", "Tickets"],
+    chips: ["أسئلة شائعة", "تذاكر"],
   },
 ];
 
-const CATEGORIES = ["All", "Business", "Operations", "Knowledge", "Governance", "Support"] as const;
+const CATEGORIES = ["الكل", "الأعمال", "العمليات", "المعرفة", "الحوكمة", "الدعم"] as const;
 
 export default function Home() {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("All");
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("الكل");
   const [chatOpen, setChatOpen] = useState(true);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return SERVICES.filter((s) => {
-      const matchesCategory = category === "All" ? true : s.category === category;
+      const matchesCategory = category === "الكل" ? true : s.category === category;
       if (!matchesCategory) return false;
       if (!q) return true;
       return (
@@ -121,14 +121,14 @@ export default function Home() {
             <div className="leading-tight">
               <div className="flex items-center gap-2">
                 <h1 className="font-[600] tracking-tight text-foreground" data-testid="text-app-title">
-                  Saudi Post Shared Services
+                  الخدمات المشتركة | سبل
                 </h1>
                 <Badge variant="secondary" className="border-border/60" data-testid="badge-prototype">
-                  Prototype
+                  نموذج تجريبي
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground" data-testid="text-app-subtitle">
-                A polished portal mockup with an embedded assistant.
+                بوابة خدمات مشتركة مع مساعد للمساعدة السريعة.
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export default function Home() {
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary" data-testid="nav-primary">
             <Button asChild variant="ghost" className="gap-2" data-testid="link-home">
               <Link href="/">
-                <Compass className="h-4 w-4" /> Home
+                <Compass className="h-4 w-4" /> الرئيسية
               </Link>
             </Button>
             <Button
@@ -145,7 +145,7 @@ export default function Home() {
               onClick={() => setChatOpen((v) => !v)}
               data-testid="button-toggle-chat"
             >
-              <Bot className="h-4 w-4" /> Assistant
+              <Bot className="h-4 w-4" /> المساعد
             </Button>
           </nav>
         </div>
@@ -172,10 +172,10 @@ export default function Home() {
                     className="text-pretty text-3xl font-[650] leading-tight tracking-tight md:text-4xl"
                     data-testid="text-hero-title"
                   >
-                    One portal for shared servicessearch, explore, and get help in seconds.
+                    بوابة واحدة للخدمات المشتركة — ابحث واستعرض واحصل على المساعدة خلال ثوانٍ.
                   </h2>
                   <p className="max-w-2xl text-pretty text-base text-muted-foreground" data-testid="text-hero-description">
-                    Browse key service areas and use the assistant to quickly locate the right process, document, or support path.
+                    استعرض أبرز مجالات الخدمات واستخدم المساعد للوصول بسرعة إلى الإجراء أو المستند أو مسار الدعم المناسب.
                   </p>
                 </div>
 
@@ -185,7 +185,7 @@ export default function Home() {
                     <Input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search services, policies, locations"
+                      placeholder="ابحث عن خدمة أو سياسة أو موقع…"
                       className="h-11 pl-9"
                       data-testid="input-search"
                     />
@@ -292,10 +292,10 @@ export default function Home() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-[650] tracking-tight" data-testid="text-assistant-title">
-                    Assistant
+                    المساعد
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground" data-testid="text-assistant-subtitle">
-                    Ask about services, documents, or support.
+                    اسأل عن الخدمات أو المستندات أو الدعم.
                   </p>
                 </div>
                 <Button
@@ -305,7 +305,7 @@ export default function Home() {
                   data-testid="button-collapse-assistant"
                 >
                   <Bot className="h-4 w-4" />
-                  {chatOpen ? "Hide" : "Show"}
+                  {chatOpen ? "إخفاء" : "عرض"}
                 </Button>
               </div>
 

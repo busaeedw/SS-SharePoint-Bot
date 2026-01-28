@@ -126,8 +126,8 @@
   --chart-4: 34 90% 55%;
   --chart-5: 280 70% 55%;
 
-  --font-sans: "DM Sans", ui-sans-serif, system-ui;
-  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-sans: "Tajawal", ui-sans-serif, system-ui;
+  --font-serif: "Cairo", ui-sans-serif, system-ui;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
   --radius: 0.9rem;
@@ -256,6 +256,11 @@
 
   h1, h2, h3 {
     font-family: var(--font-serif);
+    letter-spacing: 0;
+  }
+
+  html {
+    direction: rtl;
   }
 }
 
