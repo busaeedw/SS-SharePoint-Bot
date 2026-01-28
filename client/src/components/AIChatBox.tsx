@@ -140,7 +140,7 @@ export default function AIChatBox() {
                   id: uid(),
                   role: "assistant",
                   content:
-                    "Conversation cleared. What do you want to do next—track a shipment, find a branch, or locate a document?",
+                    "تم مسح المحادثة. كيف تود أن أساعدك الآن؟ اختر خدمة أو اكتب سؤالك.",
                   ts: Date.now(),
                 },
               ]);
@@ -219,7 +219,7 @@ export default function AIChatBox() {
                 className="rounded-2xl bg-card px-4 py-3 text-sm text-muted-foreground ring-1 ring-border/60"
                 data-testid="text-chat-thinking"
               >
-                Thinking…
+                جارٍ التفكير…
               </div>
             </div>
           ) : null}

@@ -76,55 +76,54 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* Light theme  polished, calm, high-trust */
-  --background: 210 35% 98%;
-  --foreground: 222 22% 14%;
+  /* Arabic portal theme (light, neutral, subtle) */
+  --background: 0 0% 96%;
+  --foreground: 220 18% 14%;
 
-  --border: 216 18% 88%;
+  --border: 220 14% 88%;
 
   --card: 0 0% 100%;
-  --card-foreground: 222 22% 14%;
-  --card-border: 216 18% 88%;
+  --card-foreground: 220 18% 14%;
+  --card-border: 220 14% 88%;
 
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222 22% 14%;
-  --sidebar-border: 216 18% 88%;
+  --sidebar-foreground: 220 18% 14%;
+  --sidebar-border: 220 14% 88%;
 
-  --sidebar-primary: 214 88% 52%;
-  --sidebar-primary-foreground: 0 0% 100%;
-
-  --sidebar-accent: 196 78% 44%;
-  --sidebar-accent-foreground: 0 0% 100%;
-
-  --sidebar-ring: 214 88% 52%;
-
-  --popover: 0 0% 100%;
-  --popover-foreground: 222 22% 14%;
-  --popover-border: 216 18% 88%;
-
-  --primary: 214 88% 52%;
+  /* soft blue like the original */
+  --primary: 210 90% 58%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 25% 96%;
-  --secondary-foreground: 222 22% 14%;
+  --secondary: 0 0% 94%;
+  --secondary-foreground: 220 18% 14%;
 
-  --muted: 210 25% 96%;
-  --muted-foreground: 220 10% 44%;
+  --muted: 0 0% 94%;
+  --muted-foreground: 220 10% 42%;
 
-  --accent: 196 78% 44%;
+  --accent: 210 90% 58%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 84% 56%;
   --destructive-foreground: 0 0% 100%;
 
-  --input: 216 18% 84%;
-  --ring: 214 88% 52%;
+  --input: 220 14% 86%;
+  --ring: 210 90% 58%;
 
-  --chart-1: 214 88% 52%;
+  --chart-1: 210 90% 58%;
   --chart-2: 196 78% 44%;
   --chart-3: 160 70% 40%;
   --chart-4: 34 90% 55%;
   --chart-5: 280 70% 55%;
+
+  --sidebar-primary: 210 90% 58%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 210 90% 58%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 210 90% 58%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 18% 14%;
+  --popover-border: 220 14% 88%;
 
   --font-sans: "Tajawal", ui-sans-serif, system-ui;
   --font-serif: "Cairo", ui-sans-serif, system-ui;
