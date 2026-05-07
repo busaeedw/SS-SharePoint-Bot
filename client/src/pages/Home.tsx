@@ -17,6 +17,12 @@ export default function Home() {
       <header className="py-8">
         <div className="mx-auto w-full max-w-2xl px-4">
           <div className="flex items-center justify-center gap-4">
+            <img
+              src="/spl-logo.png"
+              alt="SPL Logo"
+              className="h-16 w-16 shrink-0 rounded-2xl object-contain shadow-sm"
+              data-testid="img-spl-logo"
+            />
             <div className="text-center">
               <h1
                 className="text-balance text-3xl font-[800] tracking-tight md:text-4xl"
@@ -28,12 +34,6 @@ export default function Home() {
                 SPL Shared Services Intelligrnt Assistant
               </p>
             </div>
-            <img
-              src="/spl-logo.png"
-              alt="SPL Logo"
-              className="h-16 w-16 shrink-0 rounded-2xl object-contain shadow-sm"
-              data-testid="img-spl-logo"
-            />
           </div>
         </div>
       </header>
