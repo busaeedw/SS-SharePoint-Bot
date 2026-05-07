@@ -92,8 +92,8 @@ export default function Home() {
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-10">
         <div className="grid gap-6 lg:grid-cols-[320px_1fr_320px]">
-          {/* LEFT (RTL): Chat assistant */}
-          <aside className="order-3 lg:order-1" data-testid="panel-left">
+          {/* LEFT: Chat assistant */}
+          <aside className="order-1 lg:order-3" data-testid="panel-left">
             <Card
               className="border-border/70 bg-card/80 shadow-sm"
               data-testid="card-assistant"
@@ -273,7 +273,7 @@ export default function Home() {
           </section>
 
           {/* RIGHT: Categories list */}
-          <aside className="order-2 lg:order-3" data-testid="panel-right">
+          <aside className="order-2 lg:order-1" data-testid="panel-right">
             <Card
               className="border-border/70 bg-card/80 shadow-sm"
               data-testid="card-categories"
