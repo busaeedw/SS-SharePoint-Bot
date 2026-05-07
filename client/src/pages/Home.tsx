@@ -51,10 +51,10 @@ export default function Home() {
               </div>
               <div className="leading-tight">
                 <p className="text-sm font-[800]" data-testid="text-assistant-title">
-                  مساعد الخدمات الذكي
+                  مساعد الخدمات المشتركة الذكي
                 </p>
                 <p className="text-xs text-muted-foreground" data-testid="text-assistant-subtitle">
-                  اسأل عن أي خدمة من خدمات سبل
+                  اسأل عن أي من الخدمات المشتركة في سبل
                 </p>
               </div>
             </div>

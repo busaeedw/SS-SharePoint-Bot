@@ -157,13 +157,13 @@ export default function AIChatBox() {
       >
         <div className="leading-tight">
           <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
-            المساعد الذكي
+            مساعد الخدمات المشتركة الذكي
           </p>
           <p
             className="text-xs text-muted-foreground"
             data-testid="text-ai-chat-subtitle"
           >
-            مدعوم بالذكاء الاصطناعي
+            اسأل عن أي من الخدمات المشتركة في سبل
           </p>
         </div>
       </div>
