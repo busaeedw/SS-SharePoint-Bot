@@ -31,6 +31,7 @@ export default function AIChatBox() {
   const [value, setValue] = useState("");
   const [thinking, setThinking] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   function scrollToBottom() {
     requestAnimationFrame(() =>
@@ -120,6 +121,7 @@ export default function AIChatBox() {
     } finally {
       setThinking(false);
       scrollToBottom();
+      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }
 
@@ -221,6 +223,7 @@ export default function AIChatBox() {
         data-testid="form-chat"
       >
         <Input
+          ref={inputRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="اسأل عن خدمة أو استفسر عن أي شيء…"
