@@ -20,7 +20,7 @@ export default function Home() {
             className="text-balance text-3xl font-[800] tracking-tight md:text-4xl"
             data-testid="text-page-title"
           >
-            خدمات البريد السعودي المشتركة
+            المساعد الذكي للخدمات المشتركة
           </h1>
           <p className="mt-2 text-sm text-muted-foreground" data-testid="text-page-subtitle">
             Saudi Post Shared Services Portal
