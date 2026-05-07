@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, Trash2, User } from "lucide-react";
+import { Bot, Send, User } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -152,41 +152,20 @@ export default function AIChatBox() {
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between gap-3 border-b border-border/60 bg-muted/20 px-4 py-3"
+        className="flex items-center gap-3 border-b border-border/60 bg-muted/20 px-4 py-3"
         data-testid="row-ai-chat-header"
       >
-        <div className="flex items-center gap-2" data-testid="row-ai-chat-title">
-          <div
-            className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-primary/25 via-primary/10 to-transparent ring-1 ring-primary/20"
-            aria-hidden="true"
-            data-testid="img-ai-chat-badge"
+        <div className="leading-tight">
+          <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
+            المساعد الذكي
+          </p>
+          <p
+            className="text-xs text-muted-foreground"
+            data-testid="text-ai-chat-subtitle"
           >
-            <Sparkles className="h-4 w-4 text-primary" />
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
-              المساعد الذكي
-            </p>
-            <p
-              className="text-xs text-muted-foreground"
-              data-testid="text-ai-chat-subtitle"
-            >
-              مدعوم بالذكاء الاصطناعي
-            </p>
-          </div>
+            مدعوم بالذكاء الاصطناعي
+          </p>
         </div>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={clearChat}
-          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-          title="مسح المحادثة"
-          data-testid="button-chat-clear"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
       </div>
 
       {/* Messages */}
