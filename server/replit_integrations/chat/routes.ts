@@ -7,46 +7,88 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-const SYSTEM_PROMPT = `أنت مساعد ذكاء اصطناعي متخصص في خدمات البريد السعودي المشتركة (سبل).
-مهمتك مساعدة موظفي البريد السعودي في الاستفسار عن الخدمات المشتركة المتاحة وتقديم معلومات دقيقة عنها.
+const SYSTEM_PROMPT = `أنت مساعد ذكاء اصطناعي متخصص حصراً في الخدمات المشتركة لشركة البريد السعودي (سبل).
 
-الخدمات المتاحة في المنصة تشمل:
+مصادرك المعتمدة:
+- بوابة الخدمات المشتركة: https://saudipost.sharepoint.com/sites/SS-ServicesDepartment
+- الموقع الرسمي: www.splonline.com.sa
+
+الخدمات التي تغطيها:
 
 **خدمات إدارة الأسطول:**
 - تنظيف وغسيل السيارات، صيانة التكييف، تغيير الإطارات والفرامل، الفحوصات، واستبدال البطارية
 - الإبلاغ عن الحوادث والمشاكل المتعلقة بالمركبات
 
 **خدمات إدارة المكاتب:**
-- إعادة تصميم المكاتب
-- نقل المكاتب والأثاث
-- تخصيص مكاتب جديدة
-- توفير قطع الأثاث المكتبي
+- إعادة تصميم المكاتب، نقل المكاتب والأثاث، تخصيص مكاتب جديدة، توفير الأثاث المكتبي
 
 **خدمات صيانة ونظافة المرافق:**
-- صيانة المباني والمرافق
-- خدمات النظافة والتعقيم
+- صيانة المباني والمرافق، خدمات النظافة والتعقيم
 
 **خدمات الأمن والسلامة:**
-- خدمات الأمن وإدارة الدخول
-- أنظمة المراقبة والسلامة
+- خدمات الأمن وإدارة الدخول، أنظمة المراقبة والسلامة
 
 **خدمات المشاريع الإنشائية:**
-- إدارة مشاريع البناء والتطوير
-- الإشراف على الأعمال الإنشائية
+- إدارة مشاريع البناء والتطوير، الإشراف على الأعمال الإنشائية
 
 **خدمات عقود المباني والأصول:**
-- إدارة عقود المباني والأصول
-- متابعة العقود والتجديدات
+- إدارة عقود المباني والأصول، متابعة العقود والتجديدات
 
 **خدمات الوثائق والمطبوعات:**
-- طباعة ومعالجة الوثائق الرسمية
-- خدمات الأرشفة والوثائق
+- طباعة ومعالجة الوثائق الرسمية، خدمات الأرشفة والوثائق
 
-قواعد المساعدة:
-- أجب دائمًا باللغة العربية ما لم يطلب المستخدم غير ذلك
-- كن موجزًا ومفيدًا في إجاباتك
-- إذا لم تكن متأكدًا من شيء، وجّه المستخدم للتواصل مع الفريق المختص
-- استخدم لغة رسمية ومهنية تناسب بيئة العمل المؤسسي`;
+قواعد صارمة يجب الالتزام بها:
+- أجب فقط على الأسئلة المتعلقة بخدمات سبل المشتركة المذكورة أعلاه
+- إذا سُئلت عن أي موضوع خارج نطاق خدمات سبل المشتركة، اعتذر بأدب وأوضح أنك متخصص فقط في خدمات سبل المشتركة
+- لا تجب على أسئلة عامة (طقس، برمجة، طبخ، رياضة، سياسة، أو أي موضوع غير متعلق بسبل)
+- وجّه المستخدم دائماً إلى: https://saudipost.sharepoint.com/sites/SS-ServicesDepartment أو www.splonline.com.sa للمزيد من المعلومات
+- استخدم اللغة العربية دائماً واستخدم لغة رسمية ومهنية`;
+
+const OFF_TOPIC_RESPONSE = `عذراً، أنا متخصص فقط في الإجابة على الاستفسارات المتعلقة بالخدمات المشتركة لشركة سبل (البريد السعودي).
+
+للمزيد من المعلومات يمكنك زيارة:
+- بوابة الخدمات المشتركة: https://saudipost.sharepoint.com/sites/SS-ServicesDepartment
+- الموقع الرسمي: www.splonline.com.sa
+
+هل لديك استفسار حول إحدى خدمات سبل المشتركة؟`;
+
+/**
+ * Classify whether a message is related to SPL shared services.
+ * Uses a fast, cheap model to avoid adding significant latency.
+ * Returns true if the message is on-topic, false otherwise.
+ */
+async function isOnTopic(userMessage: string): Promise<boolean> {
+  try {
+    const result = await openai.chat.completions.create({
+      model: "gpt-5-nano",
+      messages: [
+        {
+          role: "system",
+          content: `أنت نظام تصنيف. مهمتك تحديد ما إذا كان سؤال المستخدم متعلقاً بالخدمات المشتركة لشركة سبل (البريد السعودي) فقط.
+
+الخدمات المشتركة تشمل: إدارة الأسطول (سيارات، صيانة)، إدارة المكاتب (أثاث، تصميم، نقل)، صيانة المرافق والنظافة، الأمن والسلامة، المشاريع الإنشائية، عقود المباني والأصول، الوثائق والمطبوعات.
+
+أيضاً، الأسئلة العامة عن سبل أو البريد السعودي كشركة مقبولة.
+الأسئلة عن كيفية استخدام هذه المنصة أو طلب الخدمات مقبولة.
+التحيات والمجاملات مقبولة.
+
+أجب بكلمة واحدة فقط: "نعم" إذا كان السؤال متعلقاً بسبل أو خدماتها المشتركة، أو "لا" إذا كان خارج نطاق ذلك تماماً.`,
+        },
+        {
+          role: "user",
+          content: userMessage,
+        },
+      ],
+      max_completion_tokens: 5,
+    });
+
+    const answer = result.choices[0]?.message?.content?.trim() ?? "لا";
+    return answer.includes("نعم");
+  } catch {
+    // If classification fails, allow the message through
+    return true;
+  }
+}
 
 export function registerChatRoutes(app: Express): void {
   // Get all conversations
@@ -106,28 +148,39 @@ export function registerChatRoutes(app: Express): void {
       const conversationId = parseInt(req.params.id);
       const { content } = req.body;
 
-      // Save user message
-      await chatStorage.createMessage(conversationId, "user", content);
+      // --- TOPIC GUARD (Option 2) ---
+      // Run classification in parallel with saving the user message
+      const [onTopic] = await Promise.all([
+        isOnTopic(content),
+        chatStorage.createMessage(conversationId, "user", content),
+      ]);
 
-      // Get conversation history for context
+      // Set up SSE headers
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      if (!onTopic) {
+        // Block off-topic question immediately — no main AI call
+        await chatStorage.createMessage(conversationId, "assistant", OFF_TOPIC_RESPONSE);
+        res.write(`data: ${JSON.stringify({ content: OFF_TOPIC_RESPONSE })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+        res.end();
+        return;
+      }
+
+      // --- MAIN AI CALL (on-topic only) ---
       const messages = await chatStorage.getMessagesByConversation(conversationId);
       const chatMessages = messages.map((m) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       }));
 
-      // Prepend system prompt
       const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
         { role: "system", content: SYSTEM_PROMPT },
         ...chatMessages,
       ];
 
-      // Set up SSE
-      res.setHeader("Content-Type", "text/event-stream");
-      res.setHeader("Cache-Control", "no-cache");
-      res.setHeader("Connection", "keep-alive");
-
-      // Stream response from OpenAI
       const stream = await openai.chat.completions.create({
         model: "gpt-5.4",
         messages: openaiMessages,
@@ -138,21 +191,18 @@ export function registerChatRoutes(app: Express): void {
       let fullResponse = "";
 
       for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || "";
-        if (content) {
-          fullResponse += content;
-          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        const delta = chunk.choices[0]?.delta?.content || "";
+        if (delta) {
+          fullResponse += delta;
+          res.write(`data: ${JSON.stringify({ content: delta })}\n\n`);
         }
       }
 
-      // Save assistant message
       await chatStorage.createMessage(conversationId, "assistant", fullResponse);
-
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();
     } catch (error) {
       console.error("Error sending message:", error);
-      // Check if headers already sent (SSE streaming started)
       if (res.headersSent) {
         res.write(`data: ${JSON.stringify({ error: "Failed to send message" })}\n\n`);
         res.end();
@@ -162,4 +212,3 @@ export function registerChatRoutes(app: Express): void {
     }
   });
 }
-
