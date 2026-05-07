@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { Bot, Send, Sparkles, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bot, Send, Sparkles, Trash2, User } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -13,93 +13,136 @@ type ChatMessage = {
   id: string;
   role: ChatRole;
   content: string;
-  ts: number;
 };
-
-const KB: Array<{ q: RegExp; a: string }> = [
-  {
-    q: /track|tracking|shipment|delivery/i,
-    a: "لتتبع شحنة، افتح **اللوجستيات والتسليم** ثم استخدم خيار التتبع. إذا عندك رقم تتبع شاركه هنا وسأوضح لك أهم المؤشرات (الأحداث، الوقت المتوقع، وحالة التسليم).",
-  },
-  {
-    q: /branch|location|nearest|map|hours/i,
-    a: "تبحث عن فرع؟ استخدم **الفروع والمواقع** للبحث حسب المدينة/الحي ومعرفة ساعات العمل. قلّي مدينتك ونوع الخدمة (استلام، تسليم، استفسار) وأرشدك للخيار الأنسب.",
-  },
-  {
-    q: /policy|document|template|form/i,
-    a: "للسياسات والنماذج، توجه إلى **المستندات والسياسات**. إذا قلت لي الموضوع (موارد بشرية، مشتريات، أمن، عمليات) سأقترح أسرع مسار وكلمات البحث.",
-  },
-  {
-    q: /access|permission|role|login|account/i,
-    a: "للصلاحيات والوصول، استخدم **الأمن والصلاحيات**. إذا ذكرت النظام/الدور المطلوب، سأوضح لك خطوات الطلب وما المعلومات التي يفضل تضمينها.",
-  },
-  {
-    q: /support|help|issue|ticket/i,
-    a: "للمساعدة، افتح **المساعدة والدعم** واختر المسار الموجه. اكتب مشكلتك وسأقترح التصنيف المناسب وما التفاصيل التي يفضل إرفاقها.",
-  },
-];
-
-function answerFor(text: string) {
-  const hit = KB.find((k) => k.q.test(text));
-  if (hit) return hit.a;
-  return "أقدر أساعدك توصل للخدمة المناسبة بسرعة. جرّب تسأل عن **التتبع** أو **الفروع** أو **المستندات** أو **الصلاحيات** أو **الدعم** — أو اكتب هدفك بجملة واحدة.";
-}
 
 function uid() {
   return Math.random().toString(16).slice(2) + Date.now().toString(16);
 }
 
 export default function AIChatBox() {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: uid(),
       role: "assistant",
-      content:
-        "مرحباً — أنا مساعد الخدمات المشتركة. كيف أقدر أساعدك اليوم؟",
-      ts: Date.now(),
+      content: "مرحباً — أنا مساعد خدمات سبل. يمكنني مساعدتك في الاستفسار عن أي من الخدمات المشتركة المتاحة. كيف أقدر أساعدك اليوم؟",
     },
   ]);
   const [value, setValue] = useState("");
   const [thinking, setThinking] = useState(false);
-
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const canSend = useMemo(() => value.trim().length > 0 && !thinking, [value, thinking]);
-
   function scrollToBottom() {
-    requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }));
+    requestAnimationFrame(() =>
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+    );
   }
+
+  // Create a new conversation on first load
+  useEffect(() => {
+    fetch("/api/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "جلسة المساعد" }),
+    })
+      .then((r) => r.json())
+      .then((conv) => setConversationId(conv.id))
+      .catch(console.error);
+  }, []);
 
   async function send() {
     const text = value.trim();
-    if (!text || thinking) return;
+    if (!text || thinking || !conversationId) return;
 
-    const userMsg: ChatMessage = {
-      id: uid(),
-      role: "user",
-      content: text,
-      ts: Date.now(),
-    };
-
+    const userMsg: ChatMessage = { id: uid(), role: "user", content: text };
     setMessages((m) => [...m, userMsg]);
     setValue("");
     setThinking(true);
-
     scrollToBottom();
 
-    // Simulated assistant response (mockup mode)
-    await new Promise((r) => setTimeout(r, 550));
+    const assistantId = uid();
+    setMessages((m) => [
+      ...m,
+      { id: assistantId, role: "assistant", content: "" },
+    ]);
 
-    const assistantMsg: ChatMessage = {
-      id: uid(),
-      role: "assistant",
-      content: answerFor(text),
-      ts: Date.now(),
-    };
+    try {
+      const resp = await fetch(`/api/conversations/${conversationId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: text }),
+      });
 
-    setMessages((m) => [...m, assistantMsg]);
-    setThinking(false);
-    scrollToBottom();
+      if (!resp.ok || !resp.body) throw new Error("Request failed");
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value: chunk } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(chunk, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            const event = JSON.parse(line.slice(6));
+            if (event.content) {
+              setMessages((m) =>
+                m.map((msg) =>
+                  msg.id === assistantId
+                    ? { ...msg, content: msg.content + event.content }
+                    : msg
+                )
+              );
+              scrollToBottom();
+            }
+          } catch {
+            // ignore parse errors
+          }
+        }
+      }
+    } catch {
+      setMessages((m) =>
+        m.map((msg) =>
+          msg.id === assistantId
+            ? {
+                ...msg,
+                content: "عذراً، حدث خطأ أثناء معالجة طلبك. يرجى المحاولة مرة أخرى.",
+              }
+            : msg
+        )
+      );
+    } finally {
+      setThinking(false);
+      scrollToBottom();
+    }
+  }
+
+  async function clearChat() {
+    if (conversationId) {
+      await fetch(`/api/conversations/${conversationId}`, { method: "DELETE" }).catch(() => {});
+    }
+
+    const resp = await fetch("/api/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "جلسة المساعد" }),
+    });
+    const conv = await resp.json();
+    setConversationId(conv.id);
+    setMessages([
+      {
+        id: uid(),
+        role: "assistant",
+        content: "تم مسح المحادثة. كيف أقدر أساعدك الآن؟",
+      },
+    ]);
+    setValue("");
   }
 
   return (
@@ -107,6 +150,7 @@ export default function AIChatBox() {
       className="overflow-hidden border-border/60 bg-card/70 shadow-none"
       data-testid="card-ai-chat"
     >
+      {/* Header */}
       <div
         className="flex items-center justify-between gap-3 border-b border-border/60 bg-muted/20 px-4 py-3"
         data-testid="row-ai-chat-header"
@@ -121,39 +165,32 @@ export default function AIChatBox() {
           </div>
           <div className="leading-tight">
             <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
-              المساعد
+              المساعد الذكي
             </p>
-            <p className="text-xs text-muted-foreground" data-testid="text-ai-chat-subtitle">
-              نموذج تجريبي (معرفة محلية)
+            <p
+              className="text-xs text-muted-foreground"
+              data-testid="text-ai-chat-subtitle"
+            >
+              مدعوم بالذكاء الاصطناعي
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2" data-testid="row-ai-chat-actions">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setMessages([
-                {
-                  id: uid(),
-                  role: "assistant",
-                  content:
-                    "تم مسح المحادثة. كيف تود أن أساعدك الآن؟ اختر خدمة أو اكتب سؤالك.",
-                  ts: Date.now(),
-                },
-              ]);
-              setValue("");
-            }}
-            data-testid="button-chat-clear"
->
-            مسح
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={clearChat}
+          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+          title="مسح المحادثة"
+          data-testid="button-chat-clear"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
       </div>
 
-      <ScrollArea className="h-[360px]" data-testid="scroll-chat">
+      {/* Messages */}
+      <ScrollArea className="h-[380px]" data-testid="scroll-chat">
         <div className="space-y-3 p-4" data-testid="list-chat-messages">
           <AnimatePresence initial={false}>
             {messages.map((m) => (
@@ -164,70 +201,56 @@ export default function AIChatBox() {
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 className={
-                  "flex items-start gap-3 " +
-                  (m.role === "user" ? "justify-end" : "justify-start")
+                  "flex items-end gap-2 " +
+                  (m.role === "user" ? "flex-row-reverse" : "flex-row")
                 }
                 data-testid={`row-chat-message-${m.id}`}
               >
-                {m.role === "assistant" ? (
-                  <div
-                    className="grid h-9 w-9 place-items-center rounded-2xl bg-muted/45 ring-1 ring-border/60"
-                    aria-hidden="true"
-                    data-testid={`img-chat-avatar-${m.id}`}
-                  >
-                    <Bot className="h-4 w-4 text-foreground/80" />
-                  </div>
-                ) : null}
+                {/* Avatar */}
+                <div
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-2xl bg-muted/45 ring-1 ring-border/60"
+                  aria-hidden="true"
+                  data-testid={`img-chat-avatar-${m.id}`}
+                >
+                  {m.role === "assistant" ? (
+                    <Bot className="h-4 w-4 text-primary" />
+                  ) : (
+                    <User className="h-4 w-4 text-foreground/80" />
+                  )}
+                </div>
 
+                {/* Bubble */}
                 <div
                   className={
                     "max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ring-1 " +
                     (m.role === "user"
-                      ? "bg-foreground text-background ring-foreground/15"
+                      ? "bg-primary text-primary-foreground ring-primary/20"
                       : "bg-card ring-border/60")
                   }
                   data-testid={`bubble-chat-${m.id}`}
                 >
-                  <RichText text={m.content} testId={`text-chat-content-${m.id}`} />
+                  {m.content === "" && m.role === "assistant" ? (
+                    <span className="inline-flex gap-1" data-testid="text-chat-typing">
+                      <span className="animate-bounce delay-0 opacity-60">●</span>
+                      <span className="animate-bounce delay-150 opacity-60">●</span>
+                      <span className="animate-bounce delay-300 opacity-60">●</span>
+                    </span>
+                  ) : (
+                    <RichText
+                      text={m.content}
+                      testId={`text-chat-content-${m.id}`}
+                    />
+                  )}
                 </div>
-
-                {m.role === "user" ? (
-                  <div
-                    className="grid h-9 w-9 place-items-center rounded-2xl bg-muted/45 ring-1 ring-border/60"
-                    aria-hidden="true"
-                    data-testid={`img-chat-avatar-${m.id}`}
-                  >
-                    <User className="h-4 w-4 text-foreground/80" />
-                  </div>
-                ) : null}
               </motion.div>
             ))}
           </AnimatePresence>
-
-          {thinking ? (
-            <div
-              className="flex items-center gap-3"
-              data-testid="row-chat-thinking"
-            >
-              <div
-                className="grid h-9 w-9 place-items-center rounded-2xl bg-muted/45 ring-1 ring-border/60"
-                aria-hidden="true"
-              >
-                <Bot className="h-4 w-4 text-foreground/80" />
-              </div>
-              <div
-                className="rounded-2xl bg-card px-4 py-3 text-sm text-muted-foreground ring-1 ring-border/60"
-                data-testid="text-chat-thinking"
-              >
-                جارٍ التفكير…
-              </div>
-            </div>
-          ) : null}
 
           <div ref={bottomRef} />
         </div>
       </ScrollArea>
 
+      {/* Input */}
       <form
         className="flex items-center gap-2 border-t border-border/60 bg-background/60 px-3 py-3"
         onSubmit={(e) => {
@@ -239,18 +262,18 @@ export default function AIChatBox() {
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="اسأل عن خدمة…"
+          placeholder="اسأل عن خدمة أو استفسر عن أي شيء…"
           className="h-11"
+          disabled={thinking || !conversationId}
           data-testid="input-chat"
         />
         <Button
           type="submit"
-          className="h-11 gap-2"
-          disabled={!canSend}
+          className="h-11 w-11 shrink-0 p-0"
+          disabled={!value.trim() || thinking || !conversationId}
           data-testid="button-chat-send"
         >
           <Send className="h-4 w-4" />
-          إرسال
         </Button>
       </form>
     </Card>

@@ -3,6 +3,8 @@ import { pgTable, text, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export * from "./models/chat";
+
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey(),
   title: text("title").notNull(),

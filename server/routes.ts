@@ -3,11 +3,14 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertCategorySchema, insertServiceSchema } from "@shared/schema";
 import { z } from "zod";
+import { registerChatRoutes } from "./replit_integrations/chat";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
+  registerChatRoutes(app);
   
   // Get all categories
   app.get("/api/categories", async (req, res) => {
