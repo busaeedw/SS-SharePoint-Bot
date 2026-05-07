@@ -15,16 +15,26 @@ export default function Home() {
       />
 
       <header className="py-8">
-        <div className="mx-auto w-full max-w-2xl px-4 text-center">
-          <h1
-            className="text-balance text-3xl font-[800] tracking-tight md:text-4xl"
-            data-testid="text-page-title"
-          >
-            المساعد الذكي للخدمات المشتركة
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground" data-testid="text-page-subtitle">
-            SPL Shared Services Intelligent Assistance
-          </p>
+        <div className="mx-auto w-full max-w-2xl px-4">
+          <div className="flex items-center justify-center gap-4">
+            <div className="text-center">
+              <h1
+                className="text-balance text-3xl font-[800] tracking-tight md:text-4xl"
+                data-testid="text-page-title"
+              >
+                المساعد الذكي للخدمات المشتركة
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground" data-testid="text-page-subtitle">
+                SPL Shared Services Intelligent Assistance
+              </p>
+            </div>
+            <img
+              src="/spl-logo.png"
+              alt="SPL Logo"
+              className="h-16 w-16 shrink-0 rounded-2xl object-contain shadow-sm"
+              data-testid="img-spl-logo"
+            />
+          </div>
         </div>
       </header>
 
