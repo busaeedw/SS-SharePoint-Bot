@@ -150,24 +150,6 @@ export default function AIChatBox() {
       className="overflow-hidden border-border/60 bg-card/70 shadow-none"
       data-testid="card-ai-chat"
     >
-      {/* Header */}
-      <div
-        className="flex items-center gap-3 border-b border-border/60 bg-muted/20 px-4 py-3"
-        data-testid="row-ai-chat-header"
-      >
-        <div className="leading-tight">
-          <p className="text-sm font-[650]" data-testid="text-ai-chat-title">
-            مساعد الخدمات المشتركة الذكي
-          </p>
-          <p
-            className="text-xs text-muted-foreground"
-            data-testid="text-ai-chat-subtitle"
-          >
-            اسأل عن أي من الخدمات المشتركة في سبل
-          </p>
-        </div>
-      </div>
-
       {/* Messages */}
       <ScrollArea className="h-[380px]" data-testid="scroll-chat">
         <div className="space-y-3 p-4" data-testid="list-chat-messages">
