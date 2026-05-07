@@ -23,7 +23,7 @@ export default function Home() {
             المساعد الذكي للخدمات المشتركة
           </h1>
           <p className="mt-2 text-sm text-muted-foreground" data-testid="text-page-subtitle">
-            Saudi Post Shared Services Portal
+            SPL Shared Services Intelligent Assistance
           </p>
         </div>
       </header>
