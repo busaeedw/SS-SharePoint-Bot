@@ -14,13 +14,25 @@ export default function Home() {
         aria-hidden="true"
       />
 
-      <header className="py-8">
+      {/* Banner */}
+      <div className="w-full" data-testid="banner-shared-services">
+        <img
+          src="/shared-services-banner.png"
+          alt="الخدمات المشتركة - Shared Services"
+          className="w-full object-cover"
+          style={{ maxHeight: "260px", objectPosition: "center" }}
+          data-testid="img-banner"
+        />
+      </div>
+
+      {/* Title row */}
+      <header className="py-6">
         <div className="mx-auto w-full max-w-2xl px-4">
           <div className="flex items-center justify-center gap-4">
             <img
               src="/spl-logo.png"
               alt="SPL Logo"
-              className="h-16 w-16 shrink-0 rounded-2xl object-contain shadow-sm"
+              className="h-14 w-14 shrink-0 rounded-2xl object-contain shadow-sm"
               data-testid="img-spl-logo"
             />
             <div className="text-center">
