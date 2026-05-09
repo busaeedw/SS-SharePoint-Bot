@@ -106,7 +106,7 @@ function useVoiceInput(onResult: (text: string) => void) {
     } catch (err: any) {
       if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
         setVoiceError(
-          "الميكروفون محظور. افتح إعدادات المتصفح واسمح بالوصول إلى الميكروفون لهذا الموقع."
+          "الميكروفون محظور. في DuckDuckGo: اضغط على الثلاث نقاط (⋮) ← الإعدادات ← الخصوصية ← أذونات الميكروفون، أو جرّب فتح الرابط في متصفح Safari مباشرةً."
         );
       } else {
         setVoiceError("تعذّر الوصول إلى الميكروفون. تحقق من الإعدادات وحاول مرة أخرى.");
