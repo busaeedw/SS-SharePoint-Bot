@@ -245,7 +245,7 @@ export default function AIChatBox() {
 }
 
 function RichText({ text, testId }: { text: string; testId: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = text.split(/(\*\*[^*]+\*\*|https?:\/\/[^\s,،()[\]]+)/g).filter(Boolean);
   return (
     <p className="whitespace-pre-wrap" data-testid={testId}>
       {parts.map((p, i) => {
@@ -254,6 +254,19 @@ function RichText({ text, testId }: { text: string; testId: string }) {
             <strong key={i} className="font-[700]">
               {p.slice(2, -2)}
             </strong>
+          );
+        }
+        if (p.startsWith("http://") || p.startsWith("https://")) {
+          return (
+            <a
+              key={i}
+              href={p}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 opacity-90 hover:opacity-100 break-all"
+            >
+              {p}
+            </a>
           );
         }
         return <span key={i}>{p}</span>;
