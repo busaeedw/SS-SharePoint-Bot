@@ -111,7 +111,8 @@ export function registerChatRoutes(app: Express): void {
       if (!audio) return res.status(400).json({ error: "No audio provided" });
 
       const buffer = Buffer.from(audio, "base64");
-      // Pick a sensible extension from the MIME type
+      console.log(`[transcribe] received ${buffer.byteLength} bytes, mimeType=${mimeType}`);
+
       const ext = mimeType.includes("mp4") ? "mp4"
         : mimeType.includes("ogg") ? "ogg"
         : mimeType.includes("wav") ? "wav"
@@ -119,16 +120,25 @@ export function registerChatRoutes(app: Express): void {
 
       const file = await toFile(buffer, `recording.${ext}`, { type: mimeType });
 
-      const result = await openai.audio.transcriptions.create({
+      // Use a direct OpenAI client for Whisper (audio proxy may differ from chat proxy)
+      const whisperClient = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const result = await whisperClient.audio.transcriptions.create({
         model: "whisper-1",
         file,
         language: "ar",
       });
 
+      console.log(`[transcribe] success: "${result.text}"`);
       res.json({ text: result.text.trim() });
-    } catch (error) {
-      console.error("Transcription error:", error);
-      res.status(500).json({ error: "Transcription failed" });
+    } catch (error: any) {
+      const detail = error?.message ?? String(error);
+      const status = error?.status ?? 500;
+      console.error(`[transcribe] error (${status}):`, detail, error?.error ?? "");
+      res.status(500).json({ error: detail });
     }
   });
 

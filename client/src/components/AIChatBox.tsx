@@ -78,11 +78,17 @@ function useVoiceInput(onResult: (text: string) => void) {
           const blob = new Blob(chunksRef.current, {
             type: mimeType || "audio/webm",
           });
-          // Convert to base64
-          const arrayBuffer = await blob.arrayBuffer();
-          const base64 = btoa(
-            String.fromCharCode(...new Uint8Array(arrayBuffer))
-          );
+          // Convert blob to base64 safely (loop avoids stack overflow for large buffers)
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = reader.result as string;
+              // data:[mime];base64,[data]
+              resolve(dataUrl.split(",")[1]);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
 
           const resp = await fetch("/api/transcribe", {
             method: "POST",
@@ -90,11 +96,15 @@ function useVoiceInput(onResult: (text: string) => void) {
             body: JSON.stringify({ audio: base64, mimeType: blob.type }),
           });
 
-          if (!resp.ok) throw new Error("Transcription failed");
-          const { text } = await resp.json();
-          if (text) onResult(text);
+          const json = await resp.json();
+          if (!resp.ok) {
+            console.error("Transcribe error:", json);
+            throw new Error(json.error || "Transcription failed");
+          }
+          if (json.text) onResult(json.text);
           else setVoiceError("لم يُكتشف أي كلام. حاول مرة أخرى.");
-        } catch {
+        } catch (err) {
+          console.error("Voice transcription catch:", err);
           setVoiceError("تعذّر تحويل الصوت إلى نص. حاول مرة أخرى.");
         } finally {
           setVoiceState("idle");
