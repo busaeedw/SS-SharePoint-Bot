@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import OpenAI, { toFile } from "openai";
+import OpenAI from "openai";
 import { chatStorage } from "./storage";
 
 const openai = new OpenAI({
@@ -103,42 +103,58 @@ async function isOnTopic(userMessage: string): Promise<boolean> {
 
 export function registerChatRoutes(app: Express): void {
 
-  // Transcribe audio using OpenAI Whisper
+  // Transcribe audio using Google Gemini (multimodal)
   // Expects JSON body: { audio: "<base64>", mimeType: "audio/webm" | "audio/mp4" | ... }
   app.post("/api/transcribe", async (req: Request, res: Response) => {
     try {
       const { audio, mimeType = "audio/webm" } = req.body;
       if (!audio) return res.status(400).json({ error: "No audio provided" });
 
-      const buffer = Buffer.from(audio, "base64");
-      console.log(`[transcribe] received ${buffer.byteLength} bytes, mimeType=${mimeType}`);
+      const geminiKey = process.env.GEMINI_API_KEY;
+      if (!geminiKey) {
+        return res.status(500).json({ error: "GEMINI_API_KEY not configured" });
+      }
 
-      const ext = mimeType.includes("mp4") ? "mp4"
-        : mimeType.includes("ogg") ? "ogg"
-        : mimeType.includes("wav") ? "wav"
-        : "webm";
+      console.log(`[transcribe] received ${audio.length} base64 chars, mimeType=${mimeType}`);
 
-      const file = await toFile(buffer, `recording.${ext}`, { type: mimeType });
+      // Use Gemini's multimodal API to transcribe audio
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: audio,
+                  },
+                },
+                {
+                  text: "هذا تسجيل صوتي باللغة العربية. انسخ ما يقوله المتحدث حرفياً بدون أي إضافة أو تفسير.",
+                },
+              ],
+            }],
+            generationConfig: { temperature: 0 },
+          }),
+        }
+      );
 
-      // Use a direct OpenAI client for Whisper (audio proxy may differ from chat proxy)
-      const whisperClient = new OpenAI({
-        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-      });
+      const json = await geminiRes.json() as any;
 
-      const result = await whisperClient.audio.transcriptions.create({
-        model: "whisper-1",
-        file,
-        language: "ar",
-      });
+      if (!geminiRes.ok) {
+        console.error("[transcribe] Gemini error:", JSON.stringify(json));
+        return res.status(500).json({ error: json?.error?.message ?? "Transcription failed" });
+      }
 
-      console.log(`[transcribe] success: "${result.text}"`);
-      res.json({ text: result.text.trim() });
+      const text: string = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      console.log(`[transcribe] success: "${text}"`);
+      res.json({ text: text.trim() });
     } catch (error: any) {
-      const detail = error?.message ?? String(error);
-      const status = error?.status ?? 500;
-      console.error(`[transcribe] error (${status}):`, detail, error?.error ?? "");
-      res.status(500).json({ error: detail });
+      console.error("[transcribe] exception:", error?.message ?? error);
+      res.status(500).json({ error: error?.message ?? "Transcription failed" });
     }
   });
 
