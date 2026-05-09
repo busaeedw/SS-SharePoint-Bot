@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Bot, Send, User } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Bot, Mic, MicOff, Send, User } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,67 @@ function uid() {
   return Math.random().toString(16).slice(2) + Date.now().toString(16);
 }
 
+// ─── Voice hook ────────────────────────────────────────────────────────────────
+type VoiceState = "idle" | "listening" | "unsupported";
+
+function useVoiceInput(onResult: (text: string) => void) {
+  const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+
+  const supported =
+    typeof window !== "undefined" &&
+    ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+
+  const start = useCallback(() => {
+    if (!supported) {
+      setVoiceState("unsupported");
+      return;
+    }
+
+    const SR =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+
+    const rec: SpeechRecognition = new SR();
+    rec.lang = "ar-SA";
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => setVoiceState("listening");
+
+    rec.onresult = (e: SpeechRecognitionEvent) => {
+      const transcript = e.results[0][0].transcript.trim();
+      if (transcript) onResult(transcript);
+    };
+
+    rec.onerror = () => setVoiceState("idle");
+    rec.onend = () => setVoiceState("idle");
+
+    recognitionRef.current = rec;
+    rec.start();
+  }, [supported, onResult]);
+
+  const stop = useCallback(() => {
+    recognitionRef.current?.stop();
+    setVoiceState("idle");
+  }, []);
+
+  const toggle = useCallback(() => {
+    if (voiceState === "listening") {
+      stop();
+    } else {
+      start();
+    }
+  }, [voiceState, start, stop]);
+
+  // Cleanup on unmount
+  useEffect(() => () => recognitionRef.current?.abort(), []);
+
+  return { voiceState, toggle, supported };
+}
+// ───────────────────────────────────────────────────────────────────────────────
+
 export default function AIChatBox() {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -32,6 +93,18 @@ export default function AIChatBox() {
   const [thinking, setThinking] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Voice: when recognition returns text, put it in the input and send
+  const handleVoiceResult = useCallback((text: string) => {
+    setValue(text);
+    // Small delay so state updates before send reads it
+    setTimeout(() => {
+      inputRef.current?.form?.requestSubmit();
+    }, 80);
+  }, []);
+
+  const { voiceState, toggle: toggleVoice, supported: voiceSupported } =
+    useVoiceInput(handleVoiceResult);
 
   function scrollToBottom() {
     requestAnimationFrame(() =>
@@ -147,11 +220,34 @@ export default function AIChatBox() {
     setValue("");
   }
 
+  const isListening = voiceState === "listening";
+
   return (
     <Card
       className="overflow-hidden border-border/60 bg-card/70 shadow-none"
       data-testid="card-ai-chat"
     >
+      {/* Listening indicator banner */}
+      <AnimatePresence>
+        {isListening && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center justify-center gap-2 bg-primary/10 px-4 py-2 text-xs font-medium text-primary">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
+              جارٍ الاستماع… تحدث بالعربية
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Messages */}
       <ScrollArea className="h-[380px]" data-testid="scroll-chat">
         <div className="space-y-3 p-4" data-testid="list-chat-messages">
@@ -222,15 +318,40 @@ export default function AIChatBox() {
         }}
         data-testid="form-chat"
       >
+        {/* Mic button — only shown when Speech API is supported */}
+        {voiceSupported && (
+          <Button
+            type="button"
+            variant="outline"
+            className={
+              "h-11 w-11 shrink-0 p-0 transition-colors " +
+              (isListening
+                ? "border-primary bg-primary/10 text-primary hover:bg-primary/20"
+                : "")
+            }
+            onClick={toggleVoice}
+            disabled={thinking || !conversationId}
+            title={isListening ? "إيقاف التسجيل" : "إدخال صوتي بالعربية"}
+            data-testid="button-voice-input"
+          >
+            {isListening ? (
+              <MicOff className="h-4 w-4" />
+            ) : (
+              <Mic className="h-4 w-4" />
+            )}
+          </Button>
+        )}
+
         <Input
           ref={inputRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="اسأل عن خدمة أو استفسر عن أي شيء…"
+          placeholder={isListening ? "جارٍ الاستماع…" : "اسأل عن خدمة أو استفسر عن أي شيء…"}
           className="h-11"
-          disabled={thinking || !conversationId}
+          disabled={thinking || !conversationId || isListening}
           data-testid="input-chat"
         />
+
         <Button
           type="submit"
           className="h-11 w-11 shrink-0 p-0"
