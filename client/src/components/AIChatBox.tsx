@@ -22,19 +22,41 @@ function uid() {
 // ─── Voice hook ────────────────────────────────────────────────────────────────
 type VoiceState = "idle" | "listening" | "unsupported";
 
+const VOICE_ERRORS: Record<string, string> = {
+  "not-allowed": "لم يتم السماح بالوصول إلى الميكروفون. يرجى السماح بالإذن في المتصفح.",
+  "no-speech": "لم يُكتشف أي صوت. حاول مرة أخرى.",
+  "network": "خطأ في الشبكة. تحقق من اتصالك.",
+  "aborted": "",
+  "audio-capture": "لم يتم العثور على ميكروفون. تأكد من توصيل الميكروفون.",
+  "service-not-allowed": "خدمة التعرف على الصوت غير مسموح بها في هذا المتصفح.",
+};
+
 function useVoiceInput(onResult: (text: string) => void) {
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const [voiceError, setVoiceError] = useState<string>("");
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   const supported =
     typeof window !== "undefined" &&
     ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
 
+  const stop = useCallback(() => {
+    try { recognitionRef.current?.abort(); } catch {}
+    recognitionRef.current = null;
+    setVoiceState("idle");
+  }, []);
+
   const start = useCallback(() => {
     if (!supported) {
       setVoiceState("unsupported");
       return;
     }
+
+    // Always abort any existing session before starting fresh
+    try { recognitionRef.current?.abort(); } catch {}
+    recognitionRef.current = null;
+
+    setVoiceError("");
 
     const SR =
       (window as any).SpeechRecognition ||
@@ -46,24 +68,35 @@ function useVoiceInput(onResult: (text: string) => void) {
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 
-    rec.onstart = () => setVoiceState("listening");
+    rec.onstart = () => {
+      setVoiceState("listening");
+      setVoiceError("");
+    };
 
     rec.onresult = (e: SpeechRecognitionEvent) => {
       const transcript = e.results[0][0].transcript.trim();
       if (transcript) onResult(transcript);
     };
 
-    rec.onerror = () => setVoiceState("idle");
-    rec.onend = () => setVoiceState("idle");
+    rec.onerror = (e: SpeechRecognitionErrorEvent) => {
+      const msg = VOICE_ERRORS[e.error] ?? `خطأ: ${e.error}`;
+      if (msg) setVoiceError(msg);
+      setVoiceState("idle");
+    };
+
+    rec.onend = () => {
+      setVoiceState("idle");
+    };
 
     recognitionRef.current = rec;
-    rec.start();
-  }, [supported, onResult]);
 
-  const stop = useCallback(() => {
-    recognitionRef.current?.stop();
-    setVoiceState("idle");
-  }, []);
+    try {
+      rec.start();
+    } catch (err) {
+      setVoiceError("تعذّر تشغيل الميكروفون. حاول مرة أخرى.");
+      setVoiceState("idle");
+    }
+  }, [supported, onResult, stop]);
 
   const toggle = useCallback(() => {
     if (voiceState === "listening") {
@@ -74,9 +107,9 @@ function useVoiceInput(onResult: (text: string) => void) {
   }, [voiceState, start, stop]);
 
   // Cleanup on unmount
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  useEffect(() => () => { try { recognitionRef.current?.abort(); } catch {} }, []);
 
-  return { voiceState, toggle, supported };
+  return { voiceState, voiceError, setVoiceError, toggle, supported };
 }
 // ───────────────────────────────────────────────────────────────────────────────
 
@@ -94,16 +127,13 @@ export default function AIChatBox() {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Voice: when recognition returns text, put it in the input and send
+  // Voice: when recognition returns text, send directly (bypass async state)
   const handleVoiceResult = useCallback((text: string) => {
     setValue(text);
-    // Small delay so state updates before send reads it
-    setTimeout(() => {
-      inputRef.current?.form?.requestSubmit();
-    }, 80);
-  }, []);
+    sendText(text);
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { voiceState, toggle: toggleVoice, supported: voiceSupported } =
+  const { voiceState, voiceError, setVoiceError, toggle: toggleVoice, supported: voiceSupported } =
     useVoiceInput(handleVoiceResult);
 
   function scrollToBottom() {
@@ -124,8 +154,8 @@ export default function AIChatBox() {
       .catch(console.error);
   }, []);
 
-  async function send() {
-    const text = value.trim();
+  async function sendText(text: string) {
+    text = text.trim();
     if (!text || thinking || !conversationId) return;
 
     const userMsg: ChatMessage = { id: uid(), role: "user", content: text };
@@ -246,6 +276,24 @@ export default function AIChatBox() {
             </div>
           </motion.div>
         )}
+        {!isListening && voiceError && (
+          <motion.div
+            key="voice-error"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div
+              className="flex cursor-pointer items-center justify-center gap-2 bg-destructive/10 px-4 py-2 text-xs font-medium text-destructive"
+              onClick={() => setVoiceError("")}
+              data-testid="text-voice-error"
+            >
+              {voiceError} — اضغط للإغلاق
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* Messages */}
@@ -314,7 +362,7 @@ export default function AIChatBox() {
         className="flex items-center gap-2 border-t border-border/60 bg-background/60 px-3 py-3"
         onSubmit={(e) => {
           e.preventDefault();
-          send();
+          sendText(value);
         }}
         data-testid="form-chat"
       >
