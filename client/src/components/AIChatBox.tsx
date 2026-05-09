@@ -23,12 +23,12 @@ function uid() {
 type VoiceState = "idle" | "listening" | "unsupported";
 
 const VOICE_ERRORS: Record<string, string> = {
-  "not-allowed": "لم يتم السماح بالوصول إلى الميكروفون. يرجى السماح بالإذن في المتصفح.",
-  "no-speech": "لم يُكتشف أي صوت. حاول مرة أخرى.",
-  "network": "خطأ في الشبكة. تحقق من اتصالك.",
+  "not-allowed": "الميكروفون محظور. على iPhone: الإعدادات ← Safari ← الميكروفون ← سماح. على Android: إعدادات الموقع في المتصفح ← الميكروفون ← سماح.",
+  "no-speech": "لم يُكتشف أي صوت. تحدث بوضوح وحاول مرة أخرى.",
+  "network": "خطأ في الشبكة أثناء التعرف على الصوت. تحقق من الاتصال.",
   "aborted": "",
-  "audio-capture": "لم يتم العثور على ميكروفون. تأكد من توصيل الميكروفون.",
-  "service-not-allowed": "خدمة التعرف على الصوت غير مسموح بها في هذا المتصفح.",
+  "audio-capture": "لم يتم العثور على ميكروفون. تأكد من السماح بالوصول.",
+  "service-not-allowed": "خدمة التعرف على الصوت غير مدعومة في هذا المتصفح. جرّب Chrome أو Safari.",
 };
 
 function useVoiceInput(onResult: (text: string) => void) {
@@ -41,8 +41,13 @@ function useVoiceInput(onResult: (text: string) => void) {
     ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
 
   const stop = useCallback(() => {
-    try { recognitionRef.current?.abort(); } catch {}
-    recognitionRef.current = null;
+    if (recognitionRef.current) {
+      // Detach handlers first so abort doesn't fire onerror
+      recognitionRef.current.onerror = null;
+      recognitionRef.current.onend = null;
+      try { recognitionRef.current.abort(); } catch {}
+      recognitionRef.current = null;
+    }
     setVoiceState("idle");
   }, []);
 
@@ -52,9 +57,11 @@ function useVoiceInput(onResult: (text: string) => void) {
       return;
     }
 
-    // Always abort any existing session before starting fresh
-    try { recognitionRef.current?.abort(); } catch {}
-    recognitionRef.current = null;
+    // If already listening, stop first then return (toggle behaviour)
+    if (recognitionRef.current) {
+      stop();
+      return;
+    }
 
     setVoiceError("");
 
@@ -81,10 +88,12 @@ function useVoiceInput(onResult: (text: string) => void) {
     rec.onerror = (e: SpeechRecognitionErrorEvent) => {
       const msg = VOICE_ERRORS[e.error] ?? `خطأ: ${e.error}`;
       if (msg) setVoiceError(msg);
+      recognitionRef.current = null;
       setVoiceState("idle");
     };
 
     rec.onend = () => {
+      recognitionRef.current = null;
       setVoiceState("idle");
     };
 
@@ -92,7 +101,8 @@ function useVoiceInput(onResult: (text: string) => void) {
 
     try {
       rec.start();
-    } catch (err) {
+    } catch {
+      recognitionRef.current = null;
       setVoiceError("تعذّر تشغيل الميكروفون. حاول مرة أخرى.");
       setVoiceState("idle");
     }
