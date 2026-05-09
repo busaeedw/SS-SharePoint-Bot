@@ -76,54 +76,54 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* Arabic portal theme (light, neutral, subtle) */
-  --background: 0 0% 96%;
-  --foreground: 220 18% 14%;
+  /* SPL Shared Services theme — navy + teal, derived from the banner */
+  --background: 207 30% 96%;
+  --foreground: 207 52% 12%;
 
-  --border: 220 14% 88%;
+  --border: 207 22% 86%;
 
   --card: 0 0% 100%;
-  --card-foreground: 220 18% 14%;
-  --card-border: 220 14% 88%;
+  --card-foreground: 207 52% 12%;
+  --card-border: 207 22% 86%;
 
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 220 18% 14%;
-  --sidebar-border: 220 14% 88%;
+  --sidebar-foreground: 207 52% 12%;
+  --sidebar-border: 207 22% 86%;
 
-  /* soft blue like the original */
-  --primary: 210 90% 58%;
+  /* Teal / cyan from banner */
+  --primary: 183 85% 35%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 0 0% 94%;
-  --secondary-foreground: 220 18% 14%;
+  --secondary: 207 20% 93%;
+  --secondary-foreground: 207 52% 12%;
 
-  --muted: 0 0% 94%;
-  --muted-foreground: 220 10% 42%;
+  --muted: 207 20% 93%;
+  --muted-foreground: 207 20% 42%;
 
-  --accent: 210 90% 58%;
+  --accent: 183 85% 35%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 84% 56%;
   --destructive-foreground: 0 0% 100%;
 
-  --input: 220 14% 86%;
-  --ring: 210 90% 58%;
+  --input: 207 22% 84%;
+  --ring: 183 85% 35%;
 
-  --chart-1: 210 90% 58%;
+  --chart-1: 183 85% 35%;
   --chart-2: 196 78% 44%;
   --chart-3: 160 70% 40%;
   --chart-4: 34 90% 55%;
   --chart-5: 280 70% 55%;
 
-  --sidebar-primary: 210 90% 58%;
+  --sidebar-primary: 183 85% 35%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 210 90% 58%;
+  --sidebar-accent: 183 85% 35%;
   --sidebar-accent-foreground: 0 0% 100%;
-  --sidebar-ring: 210 90% 58%;
+  --sidebar-ring: 183 85% 35%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 220 18% 14%;
-  --popover-border: 220 14% 88%;
+  --popover-foreground: 207 52% 12%;
+  --popover-border: 207 22% 86%;
 
   --font-sans: "Tajawal", ui-sans-serif, system-ui;
   --font-serif: "Cairo", ui-sans-serif, system-ui;
@@ -184,51 +184,51 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 222 28% 8%;
-  --foreground: 210 20% 96%;
+  /* SPL dark mode — deep navy from banner */
+  --background: 207 52% 8%;
+  --foreground: 183 20% 94%;
 
-  --border: 220 18% 18%;
+  --border: 207 35% 18%;
 
-  --card: 222 26% 10%;
-  --card-foreground: 210 20% 96%;
-  --card-border: 220 18% 18%;
+  --card: 207 48% 11%;
+  --card-foreground: 183 20% 94%;
+  --card-border: 207 35% 18%;
 
-  --sidebar: 222 26% 10%;
-  --sidebar-foreground: 210 20% 96%;
-  --sidebar-border: 220 18% 18%;
+  --sidebar: 207 48% 11%;
+  --sidebar-foreground: 183 20% 94%;
+  --sidebar-border: 207 35% 18%;
 
-  --sidebar-primary: 214 92% 58%;
+  --sidebar-primary: 183 85% 45%;
   --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 196 88% 52%;
-  --sidebar-accent-foreground: 0 0% 10%;
+  --sidebar-accent: 183 85% 45%;
+  --sidebar-accent-foreground: 207 52% 8%;
 
-  --sidebar-ring: 214 92% 58%;
+  --sidebar-ring: 183 85% 45%;
 
-  --popover: 222 26% 10%;
-  --popover-foreground: 210 20% 96%;
-  --popover-border: 220 18% 18%;
+  --popover: 207 48% 11%;
+  --popover-foreground: 183 20% 94%;
+  --popover-border: 207 35% 18%;
 
-  --primary: 214 92% 58%;
+  --primary: 183 85% 45%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 222 18% 14%;
-  --secondary-foreground: 210 20% 96%;
+  --secondary: 207 38% 15%;
+  --secondary-foreground: 183 20% 94%;
 
-  --muted: 222 18% 14%;
-  --muted-foreground: 215 12% 70%;
+  --muted: 207 38% 15%;
+  --muted-foreground: 207 18% 62%;
 
-  --accent: 196 88% 52%;
-  --accent-foreground: 0 0% 10%;
+  --accent: 183 85% 45%;
+  --accent-foreground: 207 52% 8%;
 
   --destructive: 0 84% 58%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Used as the border around inputs. Dark mode: Should be a border that is light enough to have high contrast when rendered on a --card background. More contrast than standard --border */
-  --input: 220 18% 24%;
-  --ring: 214 92% 58%;
+  --input: 207 35% 22%;
+  --ring: 183 85% 45%;
 
-  --chart-1: 214 92% 58%;
+  --chart-1: 183 85% 45%;
   --chart-2: 196 88% 52%;
   --chart-3: 160 70% 45%;
   --chart-4: 34 90% 58%;

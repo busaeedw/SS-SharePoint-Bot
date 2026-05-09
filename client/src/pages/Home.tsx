@@ -6,10 +6,10 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-[hsl(var(--background))]" data-testid="page-home">
       <div
-        className="pointer-events-none fixed inset-0 -z-10 opacity-70"
+        className="pointer-events-none fixed inset-0 -z-10"
         style={{
           backgroundImage:
-            "radial-gradient(1200px 600px at 50% -10%, hsl(var(--primary) / 0.10), transparent 60%), linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)))",
+            "radial-gradient(1200px 700px at 50% -5%, hsl(183 85% 35% / 0.13), transparent 55%), linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)))",
         }}
         aria-hidden="true"
       />
