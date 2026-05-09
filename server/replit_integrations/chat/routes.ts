@@ -103,21 +103,54 @@ async function isOnTopic(userMessage: string): Promise<boolean> {
 
 export function registerChatRoutes(app: Express): void {
 
-  // Transcribe audio using Google Gemini (multimodal)
+  // Transcribe audio — tries ElevenLabs first, falls back to Gemini
   // Expects JSON body: { audio: "<base64>", mimeType: "audio/webm" | "audio/mp4" | ... }
   app.post("/api/transcribe", async (req: Request, res: Response) => {
     try {
       const { audio, mimeType = "audio/webm" } = req.body;
       if (!audio) return res.status(400).json({ error: "No audio provided" });
 
-      const geminiKey = process.env.GOOGLE_API_KEY;
-      if (!geminiKey) {
-        return res.status(500).json({ error: "GOOGLE_API_KEY not configured" });
+      const buffer = Buffer.from(audio, "base64");
+      console.log(`[transcribe] received ${buffer.byteLength} bytes, mimeType=${mimeType}`);
+
+      const ext = mimeType.includes("mp4") ? "mp4"
+        : mimeType.includes("ogg") ? "ogg"
+        : mimeType.includes("wav") ? "wav"
+        : "webm";
+
+      // ── Try ElevenLabs first (if key is available and has speech_to_text scope) ──
+      const elevenKey = process.env.ELEVENLABS_API_KEY;
+      if (elevenKey) {
+        const form = new FormData();
+        const blob = new Blob([buffer], { type: mimeType });
+        form.append("file", blob, `recording.${ext}`);
+        form.append("model_id", "scribe_v1");
+        form.append("language_code", "ar");
+
+        const elevenRes = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+          method: "POST",
+          headers: { "xi-api-key": elevenKey },
+          body: form,
+        });
+
+        const json = await elevenRes.json() as any;
+
+        if (elevenRes.ok) {
+          const text: string = json?.text ?? "";
+          console.log(`[transcribe] ElevenLabs success: "${text}"`);
+          return res.json({ text: text.trim() });
+        }
+
+        // Permission error or other failure — fall through to Gemini
+        console.warn("[transcribe] ElevenLabs failed, falling back to Gemini:", json?.detail ?? json);
       }
 
-      console.log(`[transcribe] received ${audio.length} base64 chars, mimeType=${mimeType}`);
+      // ── Fallback: Gemini multimodal transcription ──
+      const geminiKey = process.env.GOOGLE_API_KEY;
+      if (!geminiKey) {
+        return res.status(500).json({ error: "No transcription service configured" });
+      }
 
-      // Use Gemini's multimodal API to transcribe audio
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
         {
@@ -126,15 +159,8 @@ export function registerChatRoutes(app: Express): void {
           body: JSON.stringify({
             contents: [{
               parts: [
-                {
-                  inline_data: {
-                    mime_type: mimeType,
-                    data: audio,
-                  },
-                },
-                {
-                  text: "هذا تسجيل صوتي باللغة العربية. انسخ ما يقوله المتحدث حرفياً بدون أي إضافة أو تفسير.",
-                },
+                { inline_data: { mime_type: mimeType, data: audio } },
+                { text: "هذا تسجيل صوتي باللغة العربية. انسخ ما يقوله المتحدث حرفياً بدون أي إضافة أو تفسير." },
               ],
             }],
             generationConfig: { temperature: 0 },
@@ -142,15 +168,14 @@ export function registerChatRoutes(app: Express): void {
         }
       );
 
-      const json = await geminiRes.json() as any;
-
+      const geminiJson = await geminiRes.json() as any;
       if (!geminiRes.ok) {
-        console.error("[transcribe] Gemini error:", JSON.stringify(json));
-        return res.status(500).json({ error: json?.error?.message ?? "Transcription failed" });
+        console.error("[transcribe] Gemini error:", JSON.stringify(geminiJson));
+        return res.status(500).json({ error: geminiJson?.error?.message ?? "Transcription failed" });
       }
 
-      const text: string = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-      console.log(`[transcribe] success: "${text}"`);
+      const text: string = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      console.log(`[transcribe] Gemini success: "${text}"`);
       res.json({ text: text.trim() });
     } catch (error: any) {
       console.error("[transcribe] exception:", error?.message ?? error);
