@@ -110,16 +110,16 @@ export function registerChatRoutes(app: Express): void {
       const { audio, mimeType = "audio/webm" } = req.body;
       if (!audio) return res.status(400).json({ error: "No audio provided" });
 
-      const geminiKey = process.env.GEMINI_API_KEY;
+      const geminiKey = process.env.GOOGLE_API_KEY;
       if (!geminiKey) {
-        return res.status(500).json({ error: "GEMINI_API_KEY not configured" });
+        return res.status(500).json({ error: "GOOGLE_API_KEY not configured" });
       }
 
       console.log(`[transcribe] received ${audio.length} base64 chars, mimeType=${mimeType}`);
 
       // Use Gemini's multimodal API to transcribe audio
       const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
