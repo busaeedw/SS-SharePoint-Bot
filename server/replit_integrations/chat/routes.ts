@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 import { chatStorage } from "./storage";
 
 const openai = new OpenAI({
@@ -102,6 +102,36 @@ async function isOnTopic(userMessage: string): Promise<boolean> {
 }
 
 export function registerChatRoutes(app: Express): void {
+
+  // Transcribe audio using OpenAI Whisper
+  // Expects JSON body: { audio: "<base64>", mimeType: "audio/webm" | "audio/mp4" | ... }
+  app.post("/api/transcribe", async (req: Request, res: Response) => {
+    try {
+      const { audio, mimeType = "audio/webm" } = req.body;
+      if (!audio) return res.status(400).json({ error: "No audio provided" });
+
+      const buffer = Buffer.from(audio, "base64");
+      // Pick a sensible extension from the MIME type
+      const ext = mimeType.includes("mp4") ? "mp4"
+        : mimeType.includes("ogg") ? "ogg"
+        : mimeType.includes("wav") ? "wav"
+        : "webm";
+
+      const file = await toFile(buffer, `recording.${ext}`, { type: mimeType });
+
+      const result = await openai.audio.transcriptions.create({
+        model: "whisper-1",
+        file,
+        language: "ar",
+      });
+
+      res.json({ text: result.text.trim() });
+    } catch (error) {
+      console.error("Transcription error:", error);
+      res.status(500).json({ error: "Transcription failed" });
+    }
+  });
+
   // Get all conversations
   app.get("/api/conversations", async (req: Request, res: Response) => {
     try {

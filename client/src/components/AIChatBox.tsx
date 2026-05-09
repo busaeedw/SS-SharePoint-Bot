@@ -19,105 +19,115 @@ function uid() {
   return Math.random().toString(16).slice(2) + Date.now().toString(16);
 }
 
-// ─── Voice hook ────────────────────────────────────────────────────────────────
-type VoiceState = "idle" | "listening" | "unsupported";
+// ─── Voice hook (MediaRecorder → Whisper) ──────────────────────────────────────
+// Works in any browser that supports MediaRecorder (Chrome, Safari, Firefox,
+// DuckDuckGo, Edge…) — no Web Speech API needed.
 
-const VOICE_ERRORS: Record<string, string> = {
-  "not-allowed": "الميكروفون محظور. على iPhone: الإعدادات ← Safari ← الميكروفون ← سماح. على Android: إعدادات الموقع في المتصفح ← الميكروفون ← سماح.",
-  "no-speech": "لم يُكتشف أي صوت. تحدث بوضوح وحاول مرة أخرى.",
-  "network": "خطأ في الشبكة أثناء التعرف على الصوت. تحقق من الاتصال.",
-  "aborted": "",
-  "audio-capture": "لم يتم العثور على ميكروفون. تأكد من السماح بالوصول.",
-  "service-not-allowed": "خدمة التعرف على الصوت غير مدعومة في هذا المتصفح. جرّب Chrome أو Safari.",
-};
+type VoiceState = "idle" | "listening" | "transcribing";
 
 function useVoiceInput(onResult: (text: string) => void) {
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [voiceError, setVoiceError] = useState<string>("");
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const supported =
-    typeof window !== "undefined" &&
-    ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function";
 
   const stop = useCallback(() => {
-    if (recognitionRef.current) {
-      // Detach handlers first so abort doesn't fire onerror
-      recognitionRef.current.onerror = null;
-      recognitionRef.current.onend = null;
-      try { recognitionRef.current.abort(); } catch {}
-      recognitionRef.current = null;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop(); // triggers onstop → sends to Whisper
     }
-    setVoiceState("idle");
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     if (!supported) {
-      setVoiceState("unsupported");
+      setVoiceError("المتصفح لا يدعم تسجيل الصوت.");
       return;
     }
-
-    // If already listening, stop first then return (toggle behaviour)
-    if (recognitionRef.current) {
-      stop();
-      return;
-    }
+    if (voiceState !== "idle") return;
 
     setVoiceError("");
-
-    const SR =
-      (window as any).SpeechRecognition ||
-      (window as any).webkitSpeechRecognition;
-
-    const rec: SpeechRecognition = new SR();
-    rec.lang = "ar-SA";
-    rec.continuous = false;
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-
-    rec.onstart = () => {
-      setVoiceState("listening");
-      setVoiceError("");
-    };
-
-    rec.onresult = (e: SpeechRecognitionEvent) => {
-      const transcript = e.results[0][0].transcript.trim();
-      if (transcript) onResult(transcript);
-    };
-
-    rec.onerror = (e: SpeechRecognitionErrorEvent) => {
-      const msg = VOICE_ERRORS[e.error] ?? `خطأ: ${e.error}`;
-      if (msg) setVoiceError(msg);
-      recognitionRef.current = null;
-      setVoiceState("idle");
-    };
-
-    rec.onend = () => {
-      recognitionRef.current = null;
-      setVoiceState("idle");
-    };
-
-    recognitionRef.current = rec;
+    chunksRef.current = [];
 
     try {
-      rec.start();
-    } catch {
-      recognitionRef.current = null;
-      setVoiceError("تعذّر تشغيل الميكروفون. حاول مرة أخرى.");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      // Pick a supported MIME type
+      const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"]
+        .find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        // Stop all mic tracks
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+
+        setVoiceState("transcribing");
+
+        try {
+          const blob = new Blob(chunksRef.current, {
+            type: mimeType || "audio/webm",
+          });
+          // Convert to base64
+          const arrayBuffer = await blob.arrayBuffer();
+          const base64 = btoa(
+            String.fromCharCode(...new Uint8Array(arrayBuffer))
+          );
+
+          const resp = await fetch("/api/transcribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audio: base64, mimeType: blob.type }),
+          });
+
+          if (!resp.ok) throw new Error("Transcription failed");
+          const { text } = await resp.json();
+          if (text) onResult(text);
+          else setVoiceError("لم يُكتشف أي كلام. حاول مرة أخرى.");
+        } catch {
+          setVoiceError("تعذّر تحويل الصوت إلى نص. حاول مرة أخرى.");
+        } finally {
+          setVoiceState("idle");
+        }
+      };
+
+      recorder.start();
+      setVoiceState("listening");
+    } catch (err: any) {
+      if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        setVoiceError(
+          "الميكروفون محظور. افتح إعدادات المتصفح واسمح بالوصول إلى الميكروفون لهذا الموقع."
+        );
+      } else {
+        setVoiceError("تعذّر الوصول إلى الميكروفون. تحقق من الإعدادات وحاول مرة أخرى.");
+      }
       setVoiceState("idle");
     }
-  }, [supported, onResult, stop]);
+  }, [supported, voiceState, onResult]);
 
   const toggle = useCallback(() => {
     if (voiceState === "listening") {
       stop();
-    } else {
+    } else if (voiceState === "idle") {
       start();
     }
   }, [voiceState, start, stop]);
 
   // Cleanup on unmount
-  useEffect(() => () => { try { recognitionRef.current?.abort(); } catch {} }, []);
+  useEffect(() => () => {
+    try { mediaRecorderRef.current?.stop(); } catch {}
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, []);
 
   return { voiceState, voiceError, setVoiceError, toggle, supported };
 }
@@ -261,16 +271,18 @@ export default function AIChatBox() {
   }
 
   const isListening = voiceState === "listening";
+  const isTranscribing = voiceState === "transcribing";
 
   return (
     <Card
       className="overflow-hidden border-border/60 bg-card/70 shadow-none"
       data-testid="card-ai-chat"
     >
-      {/* Listening indicator banner */}
+      {/* Status banners: listening / transcribing / error */}
       <AnimatePresence>
         {isListening && (
           <motion.div
+            key="listening-banner"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -282,11 +294,30 @@ export default function AIChatBox() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
               </span>
-              جارٍ الاستماع… تحدث بالعربية
+              جارٍ الاستماع… اضغط زر الميكروفون مجدداً للإرسال
             </div>
           </motion.div>
         )}
-        {!isListening && voiceError && (
+        {isTranscribing && (
+          <motion.div
+            key="transcribing-banner"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center justify-center gap-2 bg-primary/10 px-4 py-2 text-xs font-medium text-primary">
+              <span className="inline-flex gap-1">
+                <span className="animate-bounce opacity-60" style={{ animationDelay: "0ms" }}>●</span>
+                <span className="animate-bounce opacity-60" style={{ animationDelay: "150ms" }}>●</span>
+                <span className="animate-bounce opacity-60" style={{ animationDelay: "300ms" }}>●</span>
+              </span>
+              جارٍ تحويل الصوت إلى نص…
+            </div>
+          </motion.div>
+        )}
+        {voiceState === "idle" && voiceError && (
           <motion.div
             key="voice-error"
             initial={{ height: 0, opacity: 0 }}
@@ -376,7 +407,7 @@ export default function AIChatBox() {
         }}
         data-testid="form-chat"
       >
-        {/* Mic button — only shown when Speech API is supported */}
+        {/* Mic button — shown whenever MediaRecorder is supported */}
         {voiceSupported && (
           <Button
             type="button"
@@ -384,16 +415,30 @@ export default function AIChatBox() {
             className={
               "h-11 w-11 shrink-0 p-0 transition-colors " +
               (isListening
-                ? "border-primary bg-primary/10 text-primary hover:bg-primary/20"
+                ? "border-red-500 bg-red-50 text-red-600 hover:bg-red-100"
+                : isTranscribing
+                ? "border-primary bg-primary/10 text-primary"
                 : "")
             }
             onClick={toggleVoice}
-            disabled={thinking || !conversationId}
-            title={isListening ? "إيقاف التسجيل" : "إدخال صوتي بالعربية"}
+            disabled={thinking || !conversationId || isTranscribing}
+            title={
+              isListening
+                ? "إيقاف التسجيل وإرساله"
+                : isTranscribing
+                ? "جارٍ التحويل…"
+                : "إدخال صوتي بالعربية"
+            }
             data-testid="button-voice-input"
           >
             {isListening ? (
               <MicOff className="h-4 w-4" />
+            ) : isTranscribing ? (
+              <span className="inline-flex gap-0.5 text-[8px] leading-none">
+                <span className="animate-bounce" style={{ animationDelay: "0ms" }}>●</span>
+                <span className="animate-bounce" style={{ animationDelay: "120ms" }}>●</span>
+                <span className="animate-bounce" style={{ animationDelay: "240ms" }}>●</span>
+              </span>
             ) : (
               <Mic className="h-4 w-4" />
             )}
@@ -404,9 +449,15 @@ export default function AIChatBox() {
           ref={inputRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder={isListening ? "جارٍ الاستماع…" : "اسأل عن خدمة أو استفسر عن أي شيء…"}
+          placeholder={
+            isListening
+              ? "جارٍ الاستماع… اضغط الميكروفون للإرسال"
+              : isTranscribing
+              ? "جارٍ تحويل الصوت إلى نص…"
+              : "اسأل عن خدمة أو استفسر عن أي شيء…"
+          }
           className="h-11"
-          disabled={thinking || !conversationId || isListening}
+          disabled={thinking || !conversationId || isListening || isTranscribing}
           data-testid="input-chat"
         />
 
