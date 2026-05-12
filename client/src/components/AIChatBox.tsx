@@ -408,6 +408,28 @@ export default function AIChatBox() {
         </div>
       </ScrollArea>
 
+      {/* Sample questions */}
+      {messages.length <= 1 && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 bg-background/40 px-3 py-2">
+          {[
+            "ما هي خدمات قطاع الخدمات المشتركة",
+            "ما هي خدمات إدارة الأسطول",
+            "كيف أطلب صيانة مرفق",
+            "ما هو رابط النظام للدخول على الخدمات",
+          ].map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => setValue(q)}
+              className="rounded-full border border-primary/40 bg-primary/5 px-3 py-1 text-xs text-primary transition-colors hover:bg-primary/15 hover:border-primary/70 text-right"
+              data-testid={`button-sample-question-${q.slice(0, 10)}`}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Input */}
       <form
         className="flex items-center gap-2 border-t border-border/60 bg-background/60 px-3 py-3"
