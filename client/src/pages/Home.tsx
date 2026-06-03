@@ -17,10 +17,13 @@ export default function Home() {
       {/* Banner */}
       <div className="w-full" data-testid="banner-shared-services">
         <img
-          src="/shared-services-banner.png"
+          src="/shared-services-banner.webp"
           alt="الخدمات المشتركة - Shared Services"
           className="w-full object-cover"
           style={{ maxHeight: "260px", objectPosition: "center" }}
+          width="1488"
+          height="826"
+          fetchPriority="high"
           data-testid="img-banner"
         />
       </div>
