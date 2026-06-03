@@ -56,7 +56,21 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap"></noscript>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static pre-render for crawlers: React replaces this on hydration -->
+      <div>
+        <header>
+          <h1>المساعد الذكي للخدمات المشتركة</h1>
+          <p>SPL Shared Services Intelligent Assistant</p>
+        </header>
+        <main>
+          <section>
+            <h2>مساعد الخدمات المشتركة الذكي</h2>
+            <p>اسأل عن أي من الخدمات المشتركة في سبل. المساعد الذكي للخدمات المشتركة من سبل يساعدك في العثور على معلومات وخدمات البريد السعودي والإجابة بسرعة عن الأسئلة الشائعة المتعلقة بالخدمات المشتركة.</p>
+          </section>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
