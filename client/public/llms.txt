@@ -1,0 +1,15 @@
+# المساعد الذكي للخدمات المشتركة
+
+> An Arabic-language AI assistant built by SPL (Saudi Post) to answer user questions about shared services quickly and accurately.
+
+## About
+
+This application provides an intelligent conversational assistant for Saudi Post (سبل) shared services. Users can ask questions in Arabic and receive instant, context-aware answers about postal and shared-services offerings.
+
+## Public Pages
+
+- `/` — Main chat interface where users interact with the AI assistant
+
+## Language
+
+The interface is fully in Arabic (RTL layout). All content and responses are in Arabic.

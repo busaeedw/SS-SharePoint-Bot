@@ -9,7 +9,31 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  
+
+  // Crawler endpoints — served dynamically so canonical URLs are always absolute
+  app.get("/robots.txt", (req, res) => {
+    const base = `${req.protocol}://${req.get("host")}`;
+    res.type("text/plain").send(
+      `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`
+    );
+  });
+
+  app.get("/sitemap.xml", (req, res) => {
+    const base = `${req.protocol}://${req.get("host")}`;
+    const now = new Date().toISOString().split("T")[0];
+    res.type("application/xml").send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+      `  <url>\n` +
+      `    <loc>${base}/</loc>\n` +
+      `    <lastmod>${now}</lastmod>\n` +
+      `    <changefreq>weekly</changefreq>\n` +
+      `    <priority>1.0</priority>\n` +
+      `  </url>\n` +
+      `</urlset>\n`
+    );
+  });
+
   registerChatRoutes(app);
   
   // Get all categories
