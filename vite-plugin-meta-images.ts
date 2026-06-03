@@ -3,8 +3,8 @@ import fs from 'fs';
 import path from 'path';
 
 /**
- * Vite plugin that updates og:image and twitter:image meta tags
- * to point to the app's opengraph image with the correct Replit domain.
+ * Vite plugin that updates og:image, twitter:image, og:url, canonical,
+ * and JSON-LD url fields to point to the correct deployment origin.
  */
 export function metaImagesPlugin(): Plugin {
   return {
@@ -31,23 +31,39 @@ export function metaImagesPlugin(): Plugin {
         imageExt = 'jpeg';
       }
 
-      if (!imageExt) {
-        log('[meta-images] OpenGraph image not found, skipping meta tag updates');
-        return html;
+      if (imageExt) {
+        const imageUrl = `${baseUrl}/opengraph.${imageExt}`;
+        log('[meta-images] updating meta image tags to:', imageUrl);
+
+        html = html.replace(
+          /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/g,
+          `<meta property="og:image" content="${imageUrl}" />`
+        );
+
+        html = html.replace(
+          /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/g,
+          `<meta name="twitter:image" content="${imageUrl}" />`
+        );
+      } else {
+        log('[meta-images] OpenGraph image not found, skipping image meta tag updates');
       }
 
-      const imageUrl = `${baseUrl}/opengraph.${imageExt}`;
-
-      log('[meta-images] updating meta image tags to:', imageUrl);
+      const homepageUrl = `${baseUrl}/`;
+      log('[meta-images] updating canonical and og:url to:', homepageUrl);
 
       html = html.replace(
-        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/>/g,
-        `<meta property="og:image" content="${imageUrl}" />`
+        /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/g,
+        `<link rel="canonical" href="${homepageUrl}" />`
       );
 
       html = html.replace(
-        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/>/g,
-        `<meta name="twitter:image" content="${imageUrl}" />`
+        /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/g,
+        `<meta property="og:url" content="${homepageUrl}" />`
+      );
+
+      html = html.replace(
+        /"url":\s*"https:\/\/example\.com\/"/g,
+        `"url": "${homepageUrl}"`
       );
 
       return html;
