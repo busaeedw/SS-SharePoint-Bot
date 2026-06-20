@@ -1,14 +1,34 @@
 import type { Express, Request, Response } from "express";
 import OpenAI from "openai";
 import { chatStorage } from "./storage";
+import {
+  loadFacilities,
+  searchFacilities,
+  isFacilitiesQuery,
+  facilityToText,
+  getFacilitiesCount,
+  getAllCities,
+} from "../../facilities";
+
+loadFacilities();
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-const SYSTEM_PROMPT = `أنت مساعد ذكاء اصطناعي متخصص حصراً في الخدمات المشتركة لشركة البريد السعودي (سبل).
+function buildSystemPrompt(): string {
+  const count = getFacilitiesCount();
+  const cities = getAllCities().join("، ");
+  return `أنت مساعد ذكاء اصطناعي متخصص حصراً في الخدمات المشتركة لشركة البريد السعودي (سبل).
 
+**قاعدة بيانات المرافق:**
+لديك إمكانية الوصول إلى قاعدة بيانات المرافق التي تحتوي على ${count} مرفقاً ومكتب بريد تابعاً لسبل، تشمل المدن التالية: ${cities}.
+تتضمن البيانات: اسم المرفق، رقم مركز الخدمة، المدينة، نوع الملكية (ملك/إيجار/حكومي)، المساحة، تاريخ انتهاء عقد الإيجار، تكلفة المرافق (كهرباء ومياه)، تكلفة الإيجار، والإحداثيات الجغرافية.
+عندما يسأل المستخدم عن مرفق معين أو مدينة، ستجد المعلومات المحددة مضافة إلى رسالته من قاعدة البيانات، استخدمها للإجابة بدقة.`
+}
+
+const BASE_SYSTEM_PROMPT = `
 ⚠️ تنبيه إملائي مهم جداً — يجب الالتزام به في كل رد:
 اسم النظام المستخدم لطلب الخدمات المشتركة هو "آمر" (بالألف الممدودة في البداية، ثم ميم، ثم راء).
 هذا الاسم ليس "عامر" ولا "أمر" ولا "امر". الاسم الصحيح الوحيد هو: آمر
@@ -52,6 +72,7 @@ https://saudipost.sharepoint.com/sites/SS-ServicesDepartment/SitePages/ar/طلب
 - عندما يسأل المستخدم عن خدمة معينة أو كيفية تقديم طلب، دائماً أضف رابط نظام آمر: https://saudipost.sharepoint.com/sites/SS-ServicesDepartment/SitePages/ar/طلب-الخدمات-المشتركة.aspx?ga=1
 - إذا سُئلت عن موضوع خارج نطاق خدمات سبل المشتركة تماماً، اعتذر بأدب
 - استخدم اللغة العربية دائماً واستخدم لغة رسمية ومهنية`;
+
 
 const OFF_TOPIC_RESPONSE = `عذراً، أنا متخصص فقط في الإجابة على الاستفسارات المتعلقة بالخدمات المشتركة لشركة سبل (البريد السعودي).
 
@@ -273,9 +294,33 @@ export function registerChatRoutes(app: Express): void {
         content: m.content,
       }));
 
+      // Build system prompt (includes facilities DB summary)
+      const systemPrompt = buildSystemPrompt() + BASE_SYSTEM_PROMPT;
+
+      // Inject relevant facilities data if the user's question is about facilities
+      let facilitiesContext = "";
+      if (isFacilitiesQuery(content)) {
+        const matches = searchFacilities(content);
+        if (matches.length > 0) {
+          facilitiesContext =
+            "\n\n---\n[بيانات المرافق ذات الصلة من قاعدة البيانات — استخدمها للإجابة بدقة:]\n" +
+            matches.map(facilityToText).join("\n") +
+            "\n---";
+          console.log(`[facilities] Injecting ${matches.length} matches for query: "${content}"`);
+        }
+      }
+
+      // Append facilities context to the last user message if available
+      const messagesWithContext: OpenAI.Chat.ChatCompletionMessageParam[] = chatMessages.map(
+        (m, i) =>
+          i === chatMessages.length - 1 && m.role === "user" && facilitiesContext
+            ? { ...m, content: m.content + facilitiesContext }
+            : m
+      );
+
       const openaiMessages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-        { role: "system", content: SYSTEM_PROMPT },
-        ...chatMessages,
+        { role: "system", content: systemPrompt },
+        ...messagesWithContext,
       ];
 
       const stream = await openai.chat.completions.create({
